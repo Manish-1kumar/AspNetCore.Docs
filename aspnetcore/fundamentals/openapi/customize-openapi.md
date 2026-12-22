@@ -12,6 +12,9 @@ ms.date: 11/23/2026
 
 ## OpenAPI document transformers
 
+> [!NOTE]
+> Starting in ASP.NET Core 10, `Microsoft.AspNetCore.OpenApi` uses `Microsoft.OpenApi` 2.x, and ASP.NET Core 11 upgrades to `Microsoft.OpenApi` 3.x (using the `Microsoft.OpenApi` namespace rather than `Microsoft.OpenApi.Models`). For upgrade details, see [Microsoft.OpenApi upgraded to 3.x](../../breaking-changes/11/openapi-v3-upgrade.md) and [OpenAPI 3.x upgrade migration guidance](../../migration/100-to-110.md#microsoftopenapi-upgraded-to-3x).
+
 Transformers provide an API for modifying the OpenAPI document with user-defined customizations. Transformers are useful for scenarios like:
 
 * Adding parameters to all operations in a document.
@@ -120,6 +123,10 @@ Use an operation transformer, which has access to endpoint metadata through the 
 The following example demonstrates how to skip adding a security requirement for endpoints that have the `AllowAnonymousAttribute` applied:
 
 ```csharp
+// using Microsoft.AspNetCore.Authorization;
+// using Microsoft.AspNetCore.OpenApi;
+// using Microsoft.OpenApi;
+
 internal sealed class AuthOperationTransformer : IOpenApiOperationTransformer
 {
     public Task TransformAsync(
@@ -136,18 +143,11 @@ internal sealed class AuthOperationTransformer : IOpenApiOperationTransformer
             return Task.CompletedTask;
         }
 
-        operation.Security ??= new List<OpenApiSecurityRequirement>();
+        operation.Security ??= [];
 
         operation.Security.Add(new OpenApiSecurityRequirement
         {
-            [new OpenApiSecurityScheme
-            {
-                Reference = new OpenApiReference
-                {
-                    Id = "Bearer",
-                    Type = ReferenceType.SecurityScheme
-                }
-            }] = Array.Empty<string>()
+            [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = []
         });
 
         return Task.CompletedTask;
